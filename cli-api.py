@@ -19,6 +19,16 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 from socketserver import ThreadingMixIn
 import cgi
 
+# Try to load local .env file if it exists (for local non-docker run)
+env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+if os.path.exists(env_path):
+    with open(env_path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                key, val = line.split("=", 1)
+                os.environ[key.strip()] = val.strip()
+
 # ==========================================
 # KONFİGÜRASYON
 # ==========================================
@@ -31,7 +41,11 @@ TIMEOUT = int(os.environ.get("WHISPER_TIMEOUT", 1200))  # Default 20dk
 MODEL_PATH = os.environ.get("WHISPER_MODEL_PATH", f"/app/models/{MODEL}")
 # Path ayarları
 # Öncelik: Env Var -> Local Bin -> Docker Path
-DEFAULT_LOCAL_CLI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bin", "whisper-cli.exe")
+if sys.platform.startswith("win"):
+    DEFAULT_LOCAL_CLI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bin", "whisper-cli.exe")
+else:
+    DEFAULT_LOCAL_CLI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bin", "whisper-cli")
+
 if os.path.exists(DEFAULT_LOCAL_CLI):
     DEFAULT_CLI = DEFAULT_LOCAL_CLI
 else:
